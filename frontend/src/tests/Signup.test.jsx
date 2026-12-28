@@ -62,9 +62,13 @@ describe("Signup Component", () => {
     fireEvent.change(screen.getByPlaceholderText(/you@example\.com/i), {
       target: { value: "riya@example.com" },
     });
-    fireEvent.change(screen.getByPlaceholderText(/at least 6 characters/i), {
-      target: { value: "Secret@123" },
-    });
+    fireEvent.change(
+  screen.getByPlaceholderText(/min 8 chars, 1 uppercase, 1 number/i),
+  { target: { value: "Secret@123" } }
+);
+fireEvent.change(screen.getByPlaceholderText(/re-enter your password/i), {
+  target: { value: "Secret@123" },
+});
 
     fireEvent.click(screen.getByRole("button", { name: /send verification code/i }));
 
@@ -91,10 +95,13 @@ describe("Signup Component", () => {
     fireEvent.change(screen.getByPlaceholderText(/you@example\.com/i), {
       target: { value: "riya@example.com" },
     });
-    fireEvent.change(screen.getByPlaceholderText(/at least 6 characters/i), {
-      target: { value: "Secret@123" },
-    });
-
+    fireEvent.change(
+  screen.getByPlaceholderText(/min 8 chars, 1 uppercase, 1 number/i),
+  { target: { value: "Secret@123" } }
+);
+fireEvent.change(screen.getByPlaceholderText(/re-enter your password/i), {
+  target: { value: "Secret@123" },
+});
     fireEvent.click(screen.getByRole("button", { name: /send verification code/i }));
 
     const backBtn = await screen.findByText(/edit details/i);
