@@ -6,16 +6,16 @@ const swaggerSpec = {
     description:
       "REST API for CarePulse — Doctor Appointment Booking, Dual Auth (Email OTP + Google OAuth), Profile Management, and Medical Report Uploads.",
   },
-  servers: [
-    {
-      url: "http://localhost:5000/api",
-      description: "Local Development Server",
-    },
-    {
-      url: "https://your-carepulse-api.onrender.com/api",
-      description: "Production (Render)",
-    },
-  ],
+  sservers: [
+  {
+    url: "https://carepulse-26ov.onrender.com/api",
+    description: "Production (Render)",
+  },
+  {
+    url: "http://localhost:5000/api",
+    description: "Local Development Server",
+  },
+],
   components: {
     securitySchemes: {
       bearerAuth: {
