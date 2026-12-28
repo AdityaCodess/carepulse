@@ -1,4 +1,4 @@
-# CarePulse
+# CarePulse : https://carepulseinn.netlify.app/
 
 CarePulse is a full-stack MERN healthcare appointment scheduling and patient portal. Patients can register with two-step email OTP verification or Google OAuth, manage their medical profiles, upload lab reports, and book appointments with specialists. Doctors get a dedicated dashboard to manage their consultation queue and update appointment statuses.
 
