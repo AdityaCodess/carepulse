@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/verify-otp"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "adityabhalla2007@gmail.com",
+      "otp": "628255"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+      if (res.token) pm.collectionVariables.set('token', res.token);
+    language: text/javascript
+order: 4000

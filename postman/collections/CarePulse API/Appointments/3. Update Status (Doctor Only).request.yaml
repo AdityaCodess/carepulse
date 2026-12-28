@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/appointments/{{appointmentId}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "status": "Confirmed"
+    }
+order: 3000

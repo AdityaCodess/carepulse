@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 7102c067-fe09-4053-ae91-6952900057f2
+
+cloudResources:
+  collections:
+    ../postman/collections/CarePulse API: 5c8bf615-2b90-4f23-9c77-a1fe8db8b272
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

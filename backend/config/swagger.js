@@ -1,364 +1,301 @@
-const swaggerJsdoc = require("swagger-jsdoc");
-
-const options = {
-  definition: {
-    openapi: "3.0.0",
-    info: {
-      title: "CarePulse API",
-      version: "1.0.0",
-      description:
-        "REST API documentation for CarePulse — hospital appointment scheduling with role-based access control (Patient & Doctor), Local/Google/Email OTP auth, and Multer file uploads.",
+const swaggerSpec = {
+  openapi: "3.0.3",
+  info: {
+    title: "CarePulse API",
+    version: "1.0.0",
+    description:
+      "REST API for CarePulse — Doctor Appointment Booking, Dual Auth (Email OTP + Google OAuth), Profile Management, and Medical Report Uploads.",
+  },
+  servers: [
+    {
+      url: "http://localhost:5000/api",
+      description: "Local Development Server",
     },
-    servers: [
-      {
-        url: "http://localhost:5000",
-        description: "Local Development Server",
+    {
+      url: "https://your-carepulse-api.onrender.com/api",
+      description: "Production (Render)",
+    },
+  ],
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
       },
-      {
-        url: process.env.RENDER_EXTERNAL_URL || "https://your-carepulse-api.onrender.com",
-        description: "Production Server (Render)",
-      },
-    ],
-    components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: "http",
-          scheme: "bearer",
-          bearerFormat: "JWT",
-        },
-      },
-      schemas: {
-        User: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            name: { type: "string" },
-            email: { type: "string" },
-            contactNumber: { type: "string" },
-            role: { type: "string", enum: ["patient", "doctor"] },
-            profilePicture: { type: "string" },
-            personalDetails: {
-              type: "object",
-              properties: {
-                age: { type: "number" },
-                gender: { type: "string" },
-                bloodGroup: { type: "string" },
-                address: { type: "string" },
-                emergencyContact: { type: "string" },
-              },
-            },
-          },
-        },
-        Appointment: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            patientId: { type: "string" },
-            doctorId: { type: "string" },
-            doctorType: { type: "string" },
-            appointmentDate: { type: "string", format: "date-time" },
-            timeSlot: { type: "string" },
-            comments: { type: "string" },
-            reportUrl: { type: "string" },
-            status: {
-              type: "string",
-              enum: ["Pending", "Confirmed", "Completed", "Cancelled"],
-            },
-          },
-        },
-        Service: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            title: { type: "string" },
-            description: { type: "string" },
-            icon: { type: "string" },
-            department: { type: "string" },
-          },
+    },
+  },
+  tags: [
+    { name: "Health", description: "Server health check" },
+    { name: "Auth", description: "Authentication, OTP, Google OAuth, Profile & Account Deletion" },
+    { name: "Services", description: "Clinic departments & services" },
+    { name: "Appointments", description: "Booking, listing, and doctor status updates" },
+  ],
+  paths: {
+    "/health": {
+      get: {
+        tags: ["Health"],
+        summary: "Health check",
+        responses: {
+          200: { description: "API is running" },
         },
       },
     },
-    tags: [
-      { name: "Health", description: "Server health check" },
-      { name: "Auth", description: "Authentication & profile management" },
-      { name: "Services", description: "Hospital departments & services" },
-      { name: "Appointments", description: "Booking, listing, and status management" },
-    ],
-    paths: {
-      "/api/health": {
-        get: {
-          tags: ["Health"],
-          summary: "Check API health",
-          responses: {
-            200: { description: "API is running" },
+    "/auth/send-otp": {
+      post: {
+        tags: ["Auth"],
+        summary: "Send 6-digit OTP to email",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: {
+                  email: { type: "string", format: "email", example: "patient@example.com" },
+                },
+              },
+            },
           },
         },
+        responses: {
+          200: { description: "OTP sent successfully" },
+          400: { description: "Email is required" },
+        },
       },
-      "/api/auth/register": {
-        post: {
-          tags: ["Auth"],
-          summary: "Register a new user (patient or doctor)",
-          requestBody: {
+    },
+    "/auth/verify-otp": {
+      post: {
+        tags: ["Auth"],
+        summary: "Verify OTP and log in (or auto-register patient)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "otp"],
+                properties: {
+                  email: { type: "string", format: "email", example: "patient@example.com" },
+                  otp: { type: "string", example: "123456" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Verified and logged in (returns JWT + user)" },
+          400: { description: "Invalid or expired OTP" },
+        },
+      },
+    },
+    "/auth/register": {
+      post: {
+        tags: ["Auth"],
+        summary: "Register a new patient account (requires OTP)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "email", "password", "otp"],
+                properties: {
+                  name: { type: "string", example: "Aditya Bhalla" },
+                  email: { type: "string", format: "email", example: "patient@example.com" },
+                  contactNumber: { type: "string", example: "9876543210" },
+                  password: { type: "string", example: "Password123" },
+                  otp: { type: "string", example: "123456" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Patient created (returns JWT + user)" },
+          400: { description: "Missing fields or invalid/expired OTP" },
+          409: { description: "Email already exists" },
+        },
+      },
+    },
+    "/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Login with email and password (patient or doctor)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                  email: { type: "string", format: "email", example: "patient@example.com" },
+                  password: { type: "string", example: "Password123" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Login successful (returns JWT + user)" },
+          401: { description: "Invalid email or password" },
+        },
+      },
+    },
+    "/auth/google": {
+      post: {
+        tags: ["Auth"],
+        summary: "Authenticate with Google OAuth ID token",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["credential"],
+                properties: {
+                  credential: { type: "string", example: "eyJhbGciOiJSUzI1NiIs..." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Google login successful (returns JWT + user)" },
+          401: { description: "Google authentication failed" },
+        },
+      },
+    },
+    "/auth/profile": {
+      put: {
+        tags: ["Auth"],
+        summary: "Update current user profile & upload avatar",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          content: {
+            "multipart/form-data": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", example: "Aditya Bhalla" },
+                  contactNumber: { type: "string", example: "9876543210" },
+                  age: { type: "integer", example: 21 },
+                  gender: { type: "string", example: "Male" },
+                  bloodGroup: { type: "string", example: "O+" },
+                  address: { type: "string", example: "Mohali, Punjab" },
+                  emergencyContact: { type: "string", example: "9876500000" },
+                  profilePicture: { type: "string", format: "binary" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Profile updated" },
+          401: { description: "Unauthorized" },
+        },
+      },
+    },
+    "/auth/account": {
+      delete: {
+        tags: ["Auth"],
+        summary: "Permanently delete current account (cascades appointments & OTPs)",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Account deleted successfully" },
+          401: { description: "Unauthorized" },
+          404: { description: "Account not found" },
+        },
+      },
+    },
+    "/services": {
+      get: {
+        tags: ["Services"],
+        summary: "Get all available clinic services/departments",
+        responses: {
+          200: { description: "Array of services" },
+        },
+      },
+    },
+    "/appointments": {
+      get: {
+        tags: ["Appointments"],
+        summary: "Get appointments (patient sees own; doctor sees assigned/all)",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Array of appointments" },
+          401: { description: "Unauthorized" },
+        },
+      },
+      post: {
+        tags: ["Appointments"],
+        summary: "Book a new appointment (supports optional report upload)",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["doctorType", "appointmentDate", "timeSlot"],
+                properties: {
+                  doctorType: { type: "string", example: "Cardiology" },
+                  appointmentDate: { type: "string", format: "date", example: "2026-12-30" },
+                  timeSlot: { type: "string", example: "10:30 AM" },
+                  comments: { type: "string", example: "Routine checkup" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Appointment booked" },
+          401: { description: "Unauthorized" },
+        },
+      },
+    },
+    "/appointments/{id}/status": {
+      patch: {
+        tags: ["Appointments"],
+        summary: "Update appointment status (Doctor role only)",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
             required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["name", "email", "password"],
-                  properties: {
-                    name: { type: "string", example: "Riya Sharma" },
-                    email: { type: "string", example: "riya@example.com" },
-                    contactNumber: { type: "string", example: "+91 98765 43210" },
-                    password: { type: "string", example: "Secret@123" },
-                    role: { type: "string", enum: ["patient", "doctor"], example: "patient" },
-                  },
-                },
-              },
-            },
+            schema: { type: "string" },
+            description: "Appointment MongoDB ObjectId",
           },
-          responses: {
-            201: { description: "User registered, returns JWT token and user" },
-            409: { description: "Account already exists" },
-          },
-        },
-      },
-      "/api/auth/login": {
-        post: {
-          tags: ["Auth"],
-          summary: "Login with email and password",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["email", "password"],
-                  properties: {
-                    email: { type: "string", example: "doctor@carepulse.com" },
-                    password: { type: "string", example: "Doctor@123" },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "Login successful, returns JWT token and user" },
-            401: { description: "Invalid credentials" },
-          },
-        },
-      },
-      "/api/auth/google": {
-        post: {
-          tags: ["Auth"],
-          summary: "Sign in / sign up with Google ID token",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["credential"],
-                  properties: {
-                    credential: { type: "string", description: "Google OAuth ID token" },
-                    role: { type: "string", enum: ["patient", "doctor"] },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "Authenticated with Google" },
-            401: { description: "Google authentication failed" },
-          },
-        },
-      },
-      "/api/auth/send-otp": {
-        post: {
-          tags: ["Auth"],
-          summary: "Send a 6-digit OTP to email via Nodemailer",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["email"],
-                  properties: {
-                    email: { type: "string", example: "riya@example.com" },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "OTP sent successfully" },
-          },
-        },
-      },
-      "/api/auth/verify-otp": {
-        post: {
-          tags: ["Auth"],
-          summary: "Verify 6-digit Email OTP and issue JWT",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["email", "otp"],
-                  properties: {
-                    email: { type: "string", example: "riya@example.com" },
-                    otp: { type: "string", example: "482910" },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "OTP verified, returns JWT token and user" },
-            400: { description: "Invalid or expired OTP" },
-          },
-        },
-      },
-      "/api/auth/profile": {
-        put: {
-          tags: ["Auth"],
-          summary: "Update logged-in user profile (supports avatar upload)",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            content: {
-              "multipart/form-data": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    name: { type: "string" },
-                    contactNumber: { type: "string" },
-                    age: { type: "number" },
-                    gender: { type: "string" },
-                    bloodGroup: { type: "string" },
-                    address: { type: "string" },
-                    emergencyContact: { type: "string" },
-                    profilePicture: { type: "string", format: "binary" },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "Profile updated" },
-            401: { description: "Unauthorized" },
-          },
-        },
-      },
-      "/api/services": {
-        get: {
-          tags: ["Services"],
-          summary: "Get all hospital services/departments",
-          responses: {
-            200: {
-              description: "List of services",
-              content: {
-                "application/json": {
-                  schema: {
-                    type: "array",
-                    items: { $ref: "#/components/schemas/Service" },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["status"],
+                properties: {
+                  status: {
+                    type: "string",
+                    enum: ["Pending", "Confirmed", "Completed", "Cancelled"],
+                    example: "Confirmed",
                   },
                 },
               },
             },
           },
         },
-      },
-      "/api/appointments": {
-        get: {
-          tags: ["Appointments"],
-          summary: "Get appointments (patients see their own; doctors see all)",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: "year",
-              in: "query",
-              required: false,
-              schema: { type: "string", example: "2026" },
-              description: "Filter appointments by year or pass 'all'",
-            },
-          ],
-          responses: {
-            200: { description: "List of appointments" },
-            401: { description: "Unauthorized" },
-          },
-        },
-        post: {
-          tags: ["Appointments"],
-          summary: "Book a new appointment (optional report upload)",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            required: true,
-            content: {
-              "multipart/form-data": {
-                schema: {
-                  type: "object",
-                  required: ["doctorType", "appointmentDate", "timeSlot"],
-                  properties: {
-                    doctorType: { type: "string", example: "Cardiology" },
-                    appointmentDate: { type: "string", example: "2026-12-30" },
-                    timeSlot: { type: "string", example: "10:00 AM" },
-                    comments: { type: "string", example: "Routine checkup" },
-                    report: { type: "string", format: "binary" },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            201: { description: "Appointment booked" },
-            400: { description: "Missing required fields" },
-          },
-        },
-      },
-      "/api/appointments/{id}/status": {
-        patch: {
-          tags: ["Appointments"],
-          summary: "Update appointment status (Doctor only)",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string" },
-            },
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["status"],
-                  properties: {
-                    status: {
-                      type: "string",
-                      enum: ["Pending", "Confirmed", "Completed", "Cancelled"],
-                      example: "Completed",
-                    },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            200: { description: "Status updated" },
-            403: { description: "Forbidden: Doctor role required" },
-            404: { description: "Appointment not found" },
-          },
+        responses: {
+          200: { description: "Status updated" },
+          403: { description: "Forbidden (Doctor role required)" },
+          404: { description: "Appointment not found" },
         },
       },
     },
   },
-  apis: [], // Spec is defined cleanly above
 };
-
-const swaggerSpec = swaggerJsdoc(options);
 
 module.exports = swaggerSpec;

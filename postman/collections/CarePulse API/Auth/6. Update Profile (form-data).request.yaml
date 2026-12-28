@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/profile"
+method: PUT
+headers:
+  Authorization: Bearer {{token}}
+body:
+  type: formdata
+  content:
+    - type: text
+      key: name
+      value: Aditya Bhalla
+    - type: text
+      key: contactNumber
+      value: "9876543210"
+    - type: text
+      key: age
+      value: "21"
+    - type: text
+      key: gender
+      value: Male
+    - type: text
+      key: bloodGroup
+      value: O+
+    - type: text
+      key: address
+      value: Mohali, Punjab
+    - type: text
+      key: emergencyContact
+      value: "9876500000"
+    - type: file
+      key: profilePicture
+      src: []
+order: 6000

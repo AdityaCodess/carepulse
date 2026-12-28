@@ -11,6 +11,8 @@ const swaggerSpec = require("./config/swagger");
 
 const app = express();
 
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",

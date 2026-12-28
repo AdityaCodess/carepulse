@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/appointments"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "doctorType": "Cardiology",
+      "appointmentDate": "2026-12-30",
+      "timeSlot": "10:30 AM",
+      "comments": "Routine checkup"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+      if (res._id) pm.collectionVariables.set('appointmentId', res._id);
+    language: text/javascript
+order: 1000
