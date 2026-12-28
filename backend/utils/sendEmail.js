@@ -1,0 +1,22 @@
+const nodemailer = require("nodemailer");
+
+const sendEmail = async ({ to, subject, text, html, attachments = [] }) => {
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+
+  await transporter.sendMail({
+    from: `"CarePulse" <${process.env.EMAIL_USER}>`,
+    to,
+    subject,
+    text,
+    html,
+    attachments,
+  });
+};
+
+module.exports = sendEmail;
